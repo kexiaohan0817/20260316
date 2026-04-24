@@ -1,10 +1,16 @@
-html, body {
+body {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  background-color: #f0f5f9;
 }
 
-body {
-  overflow: hidden; /* 避免捲軸 */
+canvas {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
 }
 
 #myDiv {
@@ -12,15 +18,22 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: calc(100vw - 400px); /* 視窗寬度 - 左右內距 */
-  height: calc(100vh - 400px); /* 視窗高度 - 上下內距 */
-  
-  border: 1px solid black; /* 方便觀察 */
-  z-index: 10; /* 確保 DIV 在 p5.js 畫布之上 */
+  width: 80vw;
+  height: 80vh;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  border-radius: 24px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #2c3e50;
+  pointer-events: none; /* 讓滑鼠可以穿過卡片操作背景的 3D 地球 */
 }
 
-#myDiv iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
+.content-card {
+  text-align: center;
 }

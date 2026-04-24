@@ -1,137 +1,127 @@
-let fontSizeSlider;
-let textInput;
-let jumpButton;
-let siteSelector;
-let effectRadio;
-let colorPicker;
-let currentEffect = '一般性';
-let isJumping = false;
+let planes = [];
+let jellies = [];
 
 function setup() {
-  // 初始化全螢幕畫布
-  createCanvas(windowWidth, windowHeight);
-
-  // 建立滑桿：範圍 15-80，預設值 32
-  fontSizeSlider = createSlider(15, 80, 32);
-  fontSizeSlider.position(20, 20);
-  fontSizeSlider.style('width', '200px');
-
-  // 建立輸入方框：預設文字 'Hello p5.js'
-  textInput = createInput('Hello p5.js');
-  textInput.position(20, 60);
-  textInput.style('width', '200px');
-  textInput.style('padding', '5px');
-
-  // 建立按鈕：文字 '切換跳動'
-  jumpButton = createButton('切換跳動');
-  jumpButton.position(20, 100);
-  jumpButton.style('width', '200px');
-  
-  // 綁定按鈕點擊事件，切換 isJumping 狀態
-  jumpButton.mousePressed(() => {
-    isJumping = !isJumping;
-  });
-
-  // 建立下拉式選單
-  siteSelector = createSelect();
-  // 設定選單位置在跳動按鈕的右邊
-  siteSelector.position(jumpButton.x + jumpButton.width + 10, jumpButton.y);
-  siteSelector.style('width', '150px');
-  // 加入選項
-  siteSelector.option('淡江大學', 'https://www.tku.edu.tw');
-  siteSelector.option('p5.js 官網', 'https://p5js.org');
-  siteSelector.option('Google', 'https://www.google.com');
-  siteSelector.changed(changeWebsite); // 綁定事件
-
-  // 建立選鈕
-  effectRadio = createRadio();
-  effectRadio.position(siteSelector.x + siteSelector.width + 10, siteSelector.y);
-  effectRadio.option('一般性');
-  effectRadio.option('旋轉');
-  effectRadio.option('大小');
-  effectRadio.selected('一般性');
-  effectRadio.changed(changeEffect);
-
-  // 建立顏色選擇器：預設黑色
-  colorPicker = createColorPicker('#000000');
-  colorPicker.position(20, 140);
-  
+  createCanvas(windowWidth, windowHeight, WEBGL);
+  // 初始化一些隨機飛行的點/飛機
+  for (let i = 0; i < 20; i++) {
+    planes.push(new PaperPlane());
+  }
+  // 初始化水母
+  for (let i = 0; i < 8; i++) {
+    jellies.push(new Jellyfish());
+  }
 }
 
 function draw() {
-  background(240);
-
-  // 取得滑桿與輸入框的即時數值
-  let currentSize = fontSizeSlider.value();
-  let content = textInput.value();
-
-  // 若輸入框為空則不繪製
-  if (content.length === 0) return;
-
-  // 設定文字樣式
-  textSize(currentSize);
-  textAlign(LEFT, TOP);
-  fill(colorPicker.value()); // 使用顏色選擇器的值
-
-  // 計算排版間距
-  let spacingX = textWidth(content) + 20; // 水平間距
-  let spacingY = currentSize + 50; // 垂直間距
+  background(235, 242, 250); // 類似 Paper Planes 的淺藍色調
   
-  if (spacingX < 20) spacingX = 20; // 防呆
+  // 允許滑鼠控制旋轉
+  orbitControl(1, 1, 0.1);
 
-  let row = 0;
-  // 使用巢狀迴圈繪製文字，從 y=200 開始以避開介面元件
-  for (let y = 200; y < height; y += spacingY) {
-    let col = 0;
-    for (let x = 0; x < width; x += spacingX) {
-      let yOffset = 0;
-      if (isJumping) {
-        let phaseShift = col * 0.5;
-        let direction = (row % 2 === 0) ? 1 : -1; // 偶數行與奇數行方向相反
-        yOffset = sin(frameCount * 0.1 + phaseShift) * 10 * direction;
-      }
-
-      // 根據效果變數，修改文字的顯示方式
-      push();
-      translate(x, y); // 先移動到基礎位置
-      switch (currentEffect) {
-        case '旋轉':
-          // 文字以左邊為基準，做-90度轉到90度
-          let angle = sin(frameCount * 0.05 + col * 0.3 + row * 0.2) * HALF_PI;
-          rotate(angle);
-          text(content, 0, yOffset); // yOffset 加在這裡
-          break;
-        case '大小':
-          // 文字從現有的文字大小變大30%，然後又恢復原本大小
-          let scaleFactor = map(sin(frameCount * 0.1 + col * 0.4 + row * 0.2), -1, 1, 1, 1.3);
-          scale(scaleFactor);
-          text(content, 0, yOffset); // yOffset 加在這裡
-          break;
-        default: // '一般性'
-          text(content, 0, yOffset); // yOffset 加在這裡
-          break;
-      }
-      pop();
-      col++;
+  // 繪製科幻點狀雲地球 (Point Cloud Earth)
+  push();
+  rotateY(frameCount * 0.003); // 緩慢自轉
+  let r = 280;
+  let detail = 0.15; // 點的密度，越小越密集
+  for (let phi = 0; phi < PI; phi += detail) {
+    for (let theta = 0; theta < TWO_PI; theta += detail) {
+      // 增加一點隨機閃爍與顏色層次感
+      let flicker = sin(frameCount * 0.05 + phi * 10) * 50;
+      stroke(100, 180, 255, 150 + flicker);
+      strokeWeight(2);
+      let x = r * sin(phi) * cos(theta);
+      let y = r * cos(phi);
+      let z = r * sin(phi) * sin(theta);
+      point(x, y, z);
     }
-    row++;
+  }
+  pop();
+
+  // 繪製並更新飛行的物體
+  for (let p of planes) {
+    p.update();
+    p.display();
+  }
+
+  for (let j of jellies) {
+    j.update();
+    j.display();
+  }
+}
+
+class PaperPlane {
+  constructor() {
+    this.angleY = random(TWO_PI);
+    this.angleZ = random(TWO_PI);
+    this.dist = 285; // 稍微高於球面
+    this.speed = random(0.002, 0.008);
+  }
+
+  update() {
+    this.angleY += this.speed;
+  }
+
+  display() {
+    push();
+    rotateY(this.angleY);
+    rotateZ(this.angleZ);
+    translate(this.dist, 0, 0);
+    rotateX(HALF_PI);
+    fill(255);
+    noStroke();
+    // 繪製三角形紙飛機
+    beginShape();
+    vertex(0, -10, 0);
+    vertex(-5, 10, 0);
+    vertex(5, 10, 0);
+    endShape(CLOSE);
+    pop();
+  }
+}
+
+class Jellyfish {
+  constructor() {
+    this.pos = p5.Vector.random3D().mult(random(300, 500));
+    this.vel = this.pos.copy().normalize().mult(random(0.2, 0.5));
+    this.size = random(20, 40);
+    this.offset = random(100);
+  }
+
+  update() {
+    this.pos.add(this.vel);
+    // 若飛得太遠就繞回來
+    if (this.pos.mag() > 800) {
+      this.pos.setMag(300);
+    }
+  }
+
+  display() {
+    push();
+    translate(this.pos.x, this.pos.y, this.pos.z);
+    
+    // 水母律動動畫
+    let pulse = sin(frameCount * 0.05 + this.offset);
+    let currentSize = this.size + pulse * 5;
+
+    // 繪製水母頭部
+    fill(180, 220, 255, 150);
+    noStroke();
+    sphere(currentSize, 12, 12);
+
+    // 繪製觸手
+    stroke(180, 220, 255, 100);
+    strokeWeight(1);
+    for (let i = 0; i < 6; i++) {
+      let angle = TWO_PI / 6 * i;
+      let tx = cos(angle) * currentSize * 0.8;
+      let tz = sin(angle) * currentSize * 0.8;
+      line(tx, 0, tz, tx * (1 + pulse * 0.2), 30 + pulse * 10, tz * (1 + pulse * 0.2));
+    }
+    pop();
   }
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
-}
-
-// 改變 iframe 網站內容的函式
-function changeWebsite() {
-  const siteUrl = siteSelector.value();
-  const iframe = select('#website-frame'); // 透過 id 選取 iframe
-  if (iframe) {
-    iframe.attribute('src', siteUrl);
-  }
-}
-
-// 獲取選鈕的值，並設定 effect 變數
-function changeEffect() {
-  currentEffect = effectRadio.value();
 }
